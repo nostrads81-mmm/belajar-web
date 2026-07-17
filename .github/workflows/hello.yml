@@ -1,0 +1,14 @@
+name: Belajar GitHub Actions
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  hello:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Tampilkan Pesan
+        run: echo "Halo dari GitHub Actions!"
