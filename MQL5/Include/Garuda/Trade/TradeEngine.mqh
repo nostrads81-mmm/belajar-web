@@ -60,8 +60,10 @@ public:
      {
       m_trade.SetExpertMagicNumber(Inp_MagicNumber);
       m_trade.SetMarginMode();
-      m_trade.SetTypeFillingBySymbol(_Symbol);
       m_trade.LogLevel(LOG_LEVEL_ERRORS);
+      //--- SetTypeFillingBySymbol is deliberately NOT called here: Garuda trades
+      //--- up to 32 symbols, and each one's supported filling mode can differ
+      //--- from the chart symbol's. It's set per-symbol in OpenPosition() instead.
      }
 
    //--- Opens a market position sized by the Risk Engine. Always attaches SL/TP.
@@ -104,6 +106,7 @@ public:
         }
 
       m_trade.SetDeviationInPoints(Inp_MaxSlippagePoints);
+      m_trade.SetTypeFillingBySymbol(snap.symbol);
       bool sent = SendWithRetry(isBuy, snap.symbol, lot, price, sl, tp, BuildComment(tradeId));
 
       if(!sent)

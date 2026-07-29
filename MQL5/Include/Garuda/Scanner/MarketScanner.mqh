@@ -98,10 +98,22 @@ public:
 private:
    void ScanOne(const int idx)
      {
+      //--- Not ZeroMemory(): SMarketSnapshot holds a `string` member, and
+      //--- ZeroMemory() on a struct with string/dynamic fields corrupts its
+      //--- reference-counted handle instead of releasing it (MQL5 docs warning).
       SMarketSnapshot snap;
-      ZeroMemory(snap);
-      snap.symbol = g_Config.Symbols[idx];
-      snap.valid  = false;
+      snap.symbol      = g_Config.Symbols[idx];
+      snap.emaFast     = 0.0;
+      snap.emaSlow     = 0.0;
+      snap.emaFastPrev = 0.0;
+      snap.emaSlowPrev = 0.0;
+      snap.rsi         = 0.0;
+      snap.atrPips     = 0.0;
+      snap.spreadPips  = 0.0;
+      snap.bid         = 0.0;
+      snap.ask         = 0.0;
+      snap.mode        = MARKET_MODE_SIDEWAYS;
+      snap.valid       = false;
 
       if(m_emaFastHandle[idx] == INVALID_HANDLE)
         {
