@@ -3,6 +3,9 @@
 //|                                     PROJECT GARUDA - Logger      |
 //+------------------------------------------------------------------+
 #property strict
+
+#ifndef GARUDA_LOGGER_LOGGER_MQH
+#define GARUDA_LOGGER_LOGGER_MQH
 #include "../Config/Config.mqh"
 
 //+------------------------------------------------------------------+
@@ -68,14 +71,36 @@ public:
       return StringFormat("GARUDA-%s-%06d", DatePrefix(), (int)m_sequence);
      }
 
-   void Info(const string message)
+private:
+   void Write(ENUM_GARUDA_LOG_LEVEL level, const string tag, const string message)
      {
-      Print("[GARUDA] ", message);
+      if(level > Inp_LogLevel)
+         return;
+      Print(StringFormat("[GARUDA][%s] %s", tag, message));
+     }
+
+public:
+   void Error(const string message)   { Write(GARUDA_LOG_ERROR,   "ERROR", message); }
+   void Warning(const string message) { Write(GARUDA_LOG_WARNING, "WARN",  message); }
+   void Info(const string message)    { Write(GARUDA_LOG_INFO,    "INFO",  message); }
+   void Debug(const string message)   { Write(GARUDA_LOG_DEBUG,   "DEBUG", message); }
+   void Trace(const string message)   { Write(GARUDA_LOG_TRACE,   "TRACE", message); }
+
+   //--- Call right after any WinAPI/MQL call that can silently fail; a clean
+   //--- call leaves GetLastError()==0, so this only ever logs real faults.
+   void CheckLastError(const string context)
+     {
+      int err = GetLastError();
+      if(err != 0)
+        {
+         Error(StringFormat("unexpected error %d in %s", err, context));
+         ResetLastError();
+        }
      }
 
    void Decision(const string symbol, const string action, const string reason)
      {
-      Print(StringFormat("[GARUDA][%s] %s -> %s", symbol, action, reason));
+      Write(GARUDA_LOG_INFO, symbol, StringFormat("%s -> %s", action, reason));
      }
 
    void TradeOpened(const string tradeId, const string symbol, const string direction,
@@ -113,3 +138,4 @@ public:
 
 CGarudaLogger g_Logger;
 //+------------------------------------------------------------------+
+#endif // GARUDA_LOGGER_LOGGER_MQH

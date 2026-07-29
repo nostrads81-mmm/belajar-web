@@ -3,31 +3,24 @@
 //|                                 PROJECT GARUDA - Signal Engine   |
 //+------------------------------------------------------------------+
 #property strict
+
+#ifndef GARUDA_SIGNAL_SIGNALENGINE_MQH
+#define GARUDA_SIGNAL_SIGNALENGINE_MQH
 #include "../Config/Config.mqh"
 #include "../Scanner/MarketScanner.mqh"
-
-enum ENUM_SIGNAL_DIRECTION
-  {
-   SIGNAL_NONE,
-   SIGNAL_BUY,
-   SIGNAL_SELL
-  };
-
-struct SSignalCandidate
-  {
-   string                  symbol;
-   ENUM_SIGNAL_DIRECTION   direction;
-   int                     score;      // 0-100
-   string                  reason;
-  };
+#include "ISignalEngine.mqh"
 
 //+------------------------------------------------------------------+
+//| GARUDA Scalping strategy: EMA crossover + RSI scoring (0-100).    |
 //| Generates BUY/SELL/WAIT candidates. Does NOT open trades.        |
 //| Entry philosophy: many GOOD trades, not few PERFECT trades.      |
+//| One of several interchangeable ISignalEngine implementations.    |
 //+------------------------------------------------------------------+
-class CSignalEngine
+class CSignalEngineEmaRsi : public ISignalEngine
   {
 public:
+   string Name() { return "GARUDA Scalping (EMA/RSI)"; }
+
    SSignalCandidate Evaluate(const SMarketSnapshot &snap)
      {
       SSignalCandidate c;
@@ -112,5 +105,14 @@ public:
      }
   };
 
-CSignalEngine g_SignalEngine;
+//--- Core Engine talks to this through the ISignalEngine base pointer only,
+//--- so a future strategy (or an AI-scored engine) can be swapped in by
+//--- changing this one assignment, in GarudaCreateSignalEngine() below.
+ISignalEngine *g_SignalEngine = NULL;
+
+ISignalEngine *GarudaCreateSignalEngine()
+  {
+   return new CSignalEngineEmaRsi();
+  }
 //+------------------------------------------------------------------+
+#endif // GARUDA_SIGNAL_SIGNALENGINE_MQH

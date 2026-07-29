@@ -3,6 +3,9 @@
 //|                                   PROJECT GARUDA - Trade Engine  |
 //+------------------------------------------------------------------+
 #property strict
+
+#ifndef GARUDA_TRADE_TRADEENGINE_MQH
+#define GARUDA_TRADE_TRADEENGINE_MQH
 #include <Trade/Trade.mqh>
 #include "../Config/Config.mqh"
 #include "../Utils/Utils.mqh"
@@ -11,6 +14,7 @@
 #include "../Risk/RiskEngine.mqh"
 #include "../Logger/Logger.mqh"
 #include "../Statistics/StatisticsEngine.mqh"
+#include "TradeValidator.mqh"
 
 //+------------------------------------------------------------------+
 //| Owns all order placement/modification. No Martingale. No SL      |
@@ -61,6 +65,7 @@ public:
      }
 
    //--- Opens a market position sized by the Risk Engine. Always attaches SL/TP.
+   //--- Validated before send, retried on transient errors, simulated in Test Mode.
    bool OpenPosition(const SMarketSnapshot &snap, const SSignalCandidate &candidate, const string reasonEntry)
      {
       bool isBuy = (candidate.direction == SIGNAL_BUY);
@@ -82,16 +87,29 @@ public:
       sl = NormalizeDouble(sl, digits);
       tp = NormalizeDouble(tp, digits);
 
-      string tradeId = g_Logger.NewTradeId();
-      m_trade.SetDeviationInPoints(20);
+      string validationReason;
+      if(!g_TradeValidator.Validate(snap.symbol, isBuy, lot, price, sl, tp, validationReason))
+        {
+         g_Logger.Decision(snap.symbol, "REJECTED", "trade validation failed: " + validationReason);
+         return false;
+        }
 
-      bool sent = isBuy
-                  ? m_trade.Buy(lot, snap.symbol, price, sl, tp, BuildComment(tradeId))
-                  : m_trade.Sell(lot, snap.symbol, price, sl, tp, BuildComment(tradeId));
+      string tradeId = g_Logger.NewTradeId();
+
+      if(Inp_TestMode)
+        {
+         g_Logger.Info(StringFormat("[TEST MODE] would OPEN %s %s lot=%.2f price=%.5f sl=%.5f tp=%.5f (%s)",
+                                     snap.symbol, isBuy ? "BUY" : "SELL", lot, price, sl, tp, tradeId));
+         return true;
+        }
+
+      m_trade.SetDeviationInPoints(Inp_MaxSlippagePoints);
+      bool sent = SendWithRetry(isBuy, snap.symbol, lot, price, sl, tp, BuildComment(tradeId));
 
       if(!sent)
         {
-         g_Logger.Decision(snap.symbol, "FAILED", StringFormat("order send failed: %d", m_trade.ResultRetcode()));
+         g_Logger.Error(StringFormat("%s order send failed after retries: retcode=%d",
+                                      snap.symbol, m_trade.ResultRetcode()));
          return false;
         }
 
@@ -100,6 +118,39 @@ public:
                             riskPercent, snap.spreadPips, snap.atrPips, candidate.score, reasonEntry);
       return true;
      }
+
+private:
+   //--- Retries only on transient/broker-side errors; never retries a rejected/invalid request.
+   bool SendWithRetry(bool isBuy, const string symbol, double lot, double price,
+                       double sl, double tp, const string comment)
+     {
+      for(int attempt = 1; attempt <= Inp_TradeRetryAttempts; attempt++)
+        {
+         bool sent = isBuy
+                     ? m_trade.Buy(lot, symbol, price, sl, tp, comment)
+                     : m_trade.Sell(lot, symbol, price, sl, tp, comment);
+         if(sent)
+            return true;
+
+         int retcode = m_trade.ResultRetcode();
+         if(!g_TradeValidator.IsRetryable(retcode) || attempt == Inp_TradeRetryAttempts)
+           {
+            g_Logger.Error(StringFormat("%s order attempt %d/%d failed, retcode=%d (%s)",
+                                         symbol, attempt, Inp_TradeRetryAttempts, retcode,
+                                         g_TradeValidator.IsRetryable(retcode) ? "retries exhausted" : "non-retryable"));
+            return false;
+           }
+
+         g_Logger.Warning(StringFormat("%s order attempt %d/%d failed, retcode=%d, retrying...",
+                                        symbol, attempt, Inp_TradeRetryAttempts, retcode));
+         Sleep(Inp_TradeRetryDelayMs);
+         //--- refresh price for the retry, otherwise a stale price invites another requote
+         price = isBuy ? SymbolInfoDouble(symbol, SYMBOL_ASK) : SymbolInfoDouble(symbol, SYMBOL_BID);
+        }
+      return false;
+     }
+
+public:
 
    //--- Break-even, trailing stop and partial close for every open GARUDA position.
    void ManageOpenPositions()
@@ -212,3 +263,4 @@ public:
 
 CTradeEngine g_TradeEngine;
 //+------------------------------------------------------------------+
+#endif // GARUDA_TRADE_TRADEENGINE_MQH

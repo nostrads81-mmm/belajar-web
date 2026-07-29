@@ -3,7 +3,12 @@
 //|                                    PROJECT GARUDA - Dashboard    |
 //+------------------------------------------------------------------+
 #property strict
+
+#ifndef GARUDA_UTILS_DASHBOARD_MQH
+#define GARUDA_UTILS_DASHBOARD_MQH
 #include "../Config/Config.mqh"
+#include "../Core/Version.mqh"
+#include "../Core/StateMachine.mqh"
 #include "../Risk/RiskEngine.mqh"
 #include "../Statistics/StatisticsEngine.mqh"
 
@@ -54,6 +59,10 @@ public:
      {
       if(!Inp_ShowDashboard)
          return;
+      //--- Skip chart-object churn during headless backtests/optimization runs;
+      //--- Strategy Tester Visual Mode still gets the full panel.
+      if(MQLInfoInteger(MQL_TESTER) && !MQLInfoInteger(MQL_VISUAL_MODE))
+         return;
 
       double balance   = AccountInfoDouble(ACCOUNT_BALANCE);
       double equity     = AccountInfoDouble(ACCOUNT_EQUITY);
@@ -63,7 +72,9 @@ public:
       int    openCount  = g_RiskEngine.GetOpenPositionCount();
 
       int line = 0;
-      Label("Title", "===== PROJECT GARUDA (Alpha 1.0) =====", line++, clrGold);
+      Label("Title", "===== PROJECT GARUDA " + GARUDA_VERSION + " =====", line++, clrGold);
+      Label("State", "State       : " + g_StateMachine.CurrentStateName() + (Inp_TestMode ? "  [TEST MODE]" : ""),
+            line++, Inp_TestMode ? clrYellow : clrWhite);
       Label("Balance", StringFormat("Balance     : %.2f", balance), line++);
       Label("Equity", StringFormat("Equity      : %.2f", equity), line++);
       Label("Floating", StringFormat("Floating P/L: %.2f", floating), line++, floating >= 0 ? clrLime : clrTomato);
@@ -86,3 +97,4 @@ public:
 
 CDashboard g_Dashboard;
 //+------------------------------------------------------------------+
+#endif // GARUDA_UTILS_DASHBOARD_MQH

@@ -3,6 +3,9 @@
 //|                                PROJECT GARUDA - Market Scanner   |
 //+------------------------------------------------------------------+
 #property strict
+
+#ifndef GARUDA_SCANNER_MARKETSCANNER_MQH
+#define GARUDA_SCANNER_MARKETSCANNER_MQH
 #include "../Config/Config.mqh"
 #include "../Utils/Utils.mqh"
 
@@ -147,3 +150,4 @@ private:
 
 CMarketScanner g_Scanner;
 //+------------------------------------------------------------------+
+#endif // GARUDA_SCANNER_MARKETSCANNER_MQH

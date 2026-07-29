@@ -3,6 +3,9 @@
 //|                             PROJECT GARUDA - Statistics Engine   |
 //+------------------------------------------------------------------+
 #property strict
+
+#ifndef GARUDA_STATISTICS_STATISTICSENGINE_MQH
+#define GARUDA_STATISTICS_STATISTICSENGINE_MQH
 #include "../Config/Config.mqh"
 
 struct SSymbolStats
@@ -151,3 +154,4 @@ public:
 
 CStatisticsEngine g_Stats;
 //+------------------------------------------------------------------+
+#endif // GARUDA_STATISTICS_STATISTICSENGINE_MQH

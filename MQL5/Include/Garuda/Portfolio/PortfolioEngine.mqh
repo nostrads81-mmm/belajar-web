@@ -3,6 +3,9 @@
 //|                              PROJECT GARUDA - Portfolio Engine   |
 //+------------------------------------------------------------------+
 #property strict
+
+#ifndef GARUDA_PORTFOLIO_PORTFOLIOENGINE_MQH
+#define GARUDA_PORTFOLIO_PORTFOLIOENGINE_MQH
 #include "../Config/Config.mqh"
 #include "../Utils/Utils.mqh"
 #include "../Signal/SignalEngine.mqh"
@@ -73,3 +76,4 @@ public:
 
 CPortfolioEngine g_PortfolioEngine;
 //+------------------------------------------------------------------+
+#endif // GARUDA_PORTFOLIO_PORTFOLIOENGINE_MQH

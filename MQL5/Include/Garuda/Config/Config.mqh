@@ -4,7 +4,19 @@
 //+------------------------------------------------------------------+
 #property strict
 
+#ifndef GARUDA_CONFIG_CONFIG_MQH
+#define GARUDA_CONFIG_CONFIG_MQH
+
 //--- Every tunable parameter lives here. No hardcoded values elsewhere.
+
+enum ENUM_GARUDA_LOG_LEVEL
+  {
+   GARUDA_LOG_ERROR   = 0,
+   GARUDA_LOG_WARNING = 1,
+   GARUDA_LOG_INFO    = 2,
+   GARUDA_LOG_DEBUG   = 3,
+   GARUDA_LOG_TRACE   = 4
+  };
 
 //====================== GENERAL ======================
 input string  Inp_Section_General        = "==== GENERAL ====";   // ---
@@ -12,6 +24,15 @@ input int     Inp_MagicNumber             = 202607290;             // Magic Numb
 input string  Inp_TradeComment            = "GARUDA";              // Trade Comment Prefix
 input string  Inp_Symbols                 = "EURUSD,GBPUSD,USDJPY,AUDUSD,USDCHF"; // Traded Symbols (CSV)
 input ENUM_TIMEFRAMES Inp_SignalTimeframe = PERIOD_M5;              // Signal Timeframe
+
+//====================== ENGINE / SAFETY ======================
+input string  Inp_Section_Engine          = "==== ENGINE / SAFETY ===="; // ---
+input bool    Inp_TestMode                = false;  // Test Mode (simulate only, never send real orders)
+input ENUM_GARUDA_LOG_LEVEL Inp_LogLevel  = GARUDA_LOG_INFO; // Log Level (ERROR..TRACE)
+input int     Inp_TradeRetryAttempts      = 3;       // Trade Retry Attempts On Transient Errors
+input int     Inp_TradeRetryDelayMs       = 500;     // Delay Between Trade Retries (ms)
+input double  Inp_MinFreeMarginPercent    = 150.0;  // Minimum Free Margin After Trade (% of required margin)
+input int     Inp_MaxSlippagePoints       = 20;      // Maximum Allowed Slippage (points)
 
 //====================== MONEY MANAGEMENT ======================
 input string  Inp_Section_Risk            = "==== MONEY MANAGEMENT ===="; // ---
@@ -21,6 +42,8 @@ input int     Inp_MaxRiskSlots            = 10;     // Number of Risk Slots
 input int     Inp_MaxSimultaneousPositions= 10;     // Maximum Simultaneous Positions
 input int     Inp_MaxPositionsPerSymbol   = 2;       // Maximum Positions Per Symbol
 input double  Inp_MaxDailyLossPercent     = 3.0;    // Maximum Daily Loss (% of Equity)
+input double  Inp_MaxWeeklyLossPercent    = 6.0;    // Maximum Weekly Loss (% of Equity)
+input double  Inp_MaxMonthlyLossPercent   = 10.0;   // Maximum Monthly Loss (% of Equity)
 input double  Inp_MaxDrawdownPercent      = 8.0;    // Maximum Overall Drawdown (%)
 input int     Inp_MaxConsecutiveLosses    = 4;       // Max Consecutive Losses Before Pause
 input int     Inp_PauseMinutesAfterStreak = 120;    // Pause Duration After Loss Streak (minutes)
@@ -47,6 +70,11 @@ input int     Inp_RsiPeriod               = 14;      // RSI Period
 input double  Inp_RsiOverbought           = 70.0;   // RSI Overbought Level
 input double  Inp_RsiOversold             = 30.0;   // RSI Oversold Level
 input int     Inp_MinSignalScore          = 60;      // Minimum Signal Score To Trade (0-100)
+
+//====================== AI DECISION SUPPORT (future-ready, disabled) ======================
+input string  Inp_Section_AI              = "==== AI DECISION SUPPORT (future) ===="; // ---
+input bool    Inp_UseAIProbabilityFilter  = false;  // Enable AI Probability Filter (no-op until a provider is wired in)
+input double  Inp_MinAIProbability        = 0.55;   // Minimum AI Probability To Allow Trade (0.0-1.0)
 
 //====================== DECISION FILTERS ======================
 input string  Inp_Section_Decision        = "==== DECISION FILTERS ===="; // ---
@@ -109,3 +137,4 @@ public:
 
 CGarudaConfig g_Config;
 //+------------------------------------------------------------------+
+#endif // GARUDA_CONFIG_CONFIG_MQH

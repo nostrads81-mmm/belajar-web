@@ -4,6 +4,9 @@
 //+------------------------------------------------------------------+
 #property strict
 
+#ifndef GARUDA_UTILS_UTILS_MQH
+#define GARUDA_UTILS_UTILS_MQH
+
 //+------------------------------------------------------------------+
 //| Pip helpers - correctly handle 3/5-digit brokers (JPY vs others). |
 //+------------------------------------------------------------------+
@@ -79,3 +82,4 @@ bool GarudaInHourRange(int hour, int startHour, int endHour)
    return (hour >= startHour || hour < endHour);
   }
 //+------------------------------------------------------------------+
+#endif // GARUDA_UTILS_UTILS_MQH

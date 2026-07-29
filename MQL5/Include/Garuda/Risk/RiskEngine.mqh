@@ -3,6 +3,9 @@
 //|                                   PROJECT GARUDA - Risk Engine   |
 //+------------------------------------------------------------------+
 #property strict
+
+#ifndef GARUDA_RISK_RISKENGINE_MQH
+#define GARUDA_RISK_RISKENGINE_MQH
 #include "../Config/Config.mqh"
 #include "../Utils/Utils.mqh"
 
@@ -15,6 +18,10 @@ class CRiskEngine
 private:
    datetime m_dayStamp;
    double   m_dayStartEquity;
+   datetime m_weekStamp;
+   double   m_weekStartEquity;
+   datetime m_monthStamp;
+   double   m_monthStartEquity;
    double   m_equityPeak;
    int      m_consecutiveLosses;
    datetime m_pauseUntil;
@@ -27,26 +34,63 @@ private:
       return StructToTime(dt);
      }
 
+   //--- Monday-anchored week start.
+   datetime WeekStart(datetime t)
+     {
+      datetime day = DayStart(t);
+      MqlDateTime dt;
+      TimeToStruct(day, dt);
+      int offset = (dt.day_of_week == 0) ? 6 : (dt.day_of_week - 1); // Sunday=0 -> 6 days since Monday
+      return day - offset * 86400;
+     }
+
+   datetime MonthStart(datetime t)
+     {
+      MqlDateTime dt;
+      TimeToStruct(t, dt);
+      dt.day = 1; dt.hour = 0; dt.min = 0; dt.sec = 0;
+      return StructToTime(dt);
+     }
+
 public:
    void Init()
      {
+      double equity = AccountInfoDouble(ACCOUNT_EQUITY);
       m_dayStamp          = DayStart(TimeCurrent());
-      m_dayStartEquity    = AccountInfoDouble(ACCOUNT_EQUITY);
-      m_equityPeak        = AccountInfoDouble(ACCOUNT_EQUITY);
+      m_dayStartEquity    = equity;
+      m_weekStamp         = WeekStart(TimeCurrent());
+      m_weekStartEquity   = equity;
+      m_monthStamp        = MonthStart(TimeCurrent());
+      m_monthStartEquity  = equity;
+      m_equityPeak        = equity;
       m_consecutiveLosses = 0;
       m_pauseUntil        = 0;
      }
 
-   //--- Call once per tick/timer; rolls the daily baseline at midnight.
+   //--- Call once per tick/timer; rolls the daily/weekly/monthly baselines as they elapse.
    void OnHeartbeat()
      {
+      double equity = AccountInfoDouble(ACCOUNT_EQUITY);
+
       datetime today = DayStart(TimeCurrent());
       if(today != m_dayStamp)
         {
          m_dayStamp       = today;
-         m_dayStartEquity = AccountInfoDouble(ACCOUNT_EQUITY);
+         m_dayStartEquity = equity;
         }
-      double equity = AccountInfoDouble(ACCOUNT_EQUITY);
+      datetime thisWeek = WeekStart(TimeCurrent());
+      if(thisWeek != m_weekStamp)
+        {
+         m_weekStamp       = thisWeek;
+         m_weekStartEquity = equity;
+        }
+      datetime thisMonth = MonthStart(TimeCurrent());
+      if(thisMonth != m_monthStamp)
+        {
+         m_monthStamp       = thisMonth;
+         m_monthStartEquity = equity;
+        }
+
       if(equity > m_equityPeak)
          m_equityPeak = equity;
      }
@@ -57,6 +101,22 @@ public:
          return 0.0;
       double equity = AccountInfoDouble(ACCOUNT_EQUITY);
       return (equity - m_dayStartEquity) / m_dayStartEquity * 100.0;
+     }
+
+   double WeeklyPnLPercent()
+     {
+      if(m_weekStartEquity <= 0.0)
+         return 0.0;
+      double equity = AccountInfoDouble(ACCOUNT_EQUITY);
+      return (equity - m_weekStartEquity) / m_weekStartEquity * 100.0;
+     }
+
+   double MonthlyPnLPercent()
+     {
+      if(m_monthStartEquity <= 0.0)
+         return 0.0;
+      double equity = AccountInfoDouble(ACCOUNT_EQUITY);
+      return (equity - m_monthStartEquity) / m_monthStartEquity * 100.0;
      }
 
    double CurrentDrawdownPercent()
@@ -70,6 +130,16 @@ public:
    bool IsDailyLossLimitHit()
      {
       return DailyPnLPercent() <= -MathAbs(Inp_MaxDailyLossPercent);
+     }
+
+   bool IsWeeklyLossLimitHit()
+     {
+      return WeeklyPnLPercent() <= -MathAbs(Inp_MaxWeeklyLossPercent);
+     }
+
+   bool IsMonthlyLossLimitHit()
+     {
+      return MonthlyPnLPercent() <= -MathAbs(Inp_MaxMonthlyLossPercent);
      }
 
    bool IsMaxDrawdownHit()
@@ -194,6 +264,16 @@ public:
          reasonOut = "daily loss limit reached";
          return false;
         }
+      if(IsWeeklyLossLimitHit())
+        {
+         reasonOut = "weekly loss limit reached";
+         return false;
+        }
+      if(IsMonthlyLossLimitHit())
+        {
+         reasonOut = "monthly loss limit reached";
+         return false;
+        }
       if(IsMaxDrawdownHit())
         {
          reasonOut = "max drawdown reached";
@@ -221,3 +301,4 @@ public:
 
 CRiskEngine g_RiskEngine;
 //+------------------------------------------------------------------+
+#endif // GARUDA_RISK_RISKENGINE_MQH

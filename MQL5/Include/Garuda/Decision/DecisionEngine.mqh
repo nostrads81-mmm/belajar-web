@@ -3,12 +3,16 @@
 //|                               PROJECT GARUDA - Decision Engine   |
 //+------------------------------------------------------------------+
 #property strict
+
+#ifndef GARUDA_DECISION_DECISIONENGINE_MQH
+#define GARUDA_DECISION_DECISIONENGINE_MQH
 #include "../Config/Config.mqh"
 #include "../Utils/Utils.mqh"
 #include "../Scanner/MarketScanner.mqh"
 #include "../Signal/SignalEngine.mqh"
 #include "../Risk/RiskEngine.mqh"
 #include "../Portfolio/PortfolioEngine.mqh"
+#include "../Signal/AIInterface.mqh"
 
 //+------------------------------------------------------------------+
 //| A signal only becomes a trade if ALL filters pass here.          |
@@ -133,6 +137,22 @@ public:
          return false;
         }
 
+      //--- Future AI hook: the provider only ever offers a probability; if it has
+      //--- no opinion (GetProbability returns false), it has zero effect. The
+      //--- Decision Engine still makes the final call either way.
+      if(Inp_UseAIProbabilityFilter && g_AIProvider != NULL)
+        {
+         double probability;
+         if(g_AIProvider.GetProbability(snap.symbol, candidate.direction, probability))
+           {
+            if(probability < Inp_MinAIProbability)
+              {
+               reasonOut = StringFormat("AI probability %.2f below minimum %.2f", probability, Inp_MinAIProbability);
+               return false;
+              }
+           }
+        }
+
       reasonOut = candidate.reason;
       return true;
      }
@@ -140,3 +160,4 @@ public:
 
 CDecisionEngine g_DecisionEngine;
 //+------------------------------------------------------------------+
+#endif // GARUDA_DECISION_DECISIONENGINE_MQH
