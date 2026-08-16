@@ -1,0 +1,32 @@
+# Daftar ticker saham BEI yang dipantau (tanpa suffix .JK, ditambahkan otomatis oleh script)
+# Ini contoh saham-saham likuid (mirip LQ45). Tambah/hapus sesuai kebutuhan.
+BBCA
+BBRI
+BMRI
+BBNI
+TLKM
+ASII
+UNVR
+ICBP
+INDF
+KLBF
+ANTM
+ADRO
+PTBA
+ITMG
+UNTR
+SMGR
+INKP
+CPIN
+AKRA
+MDKA
+TOWR
+EXCL
+ISAT
+GOTO
+BRPT
+BUKA
+ARTO
+BRIS
+AMRT
+MAPI
